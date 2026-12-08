@@ -1,0 +1,40 @@
+# Safety policy for the guarded MCP gateway.
+# Version-controlled on purpose: every change to what the agent may do is a reviewed commit.
+
+tiers:
+  observe: true      # read-only tools
+  propose: true      # agent may create proposals
+  actuate: true      # approved proposals may be executed
+
+approval:
+  required: true     # every change needs an operator
+  expiry_seconds: 60
+
+rate_limit:
+  max_actions_per_minute: 6
+
+machines:
+  Motor1:
+    variables:
+      Speed:
+        unit: rpm
+        min: 0
+        max: 1500
+        max_step: 300          # largest change allowed in one action
+    methods:
+      Start: { allowed_states: [Stopped] }
+      Stop:  { allowed_states: [Running, Fault] }
+      Reset: { allowed_states: [Fault] }
+      SetSpeed: { allowed_states: [Running] }
+  Motor2:
+    variables:
+      Speed:
+        unit: rpm
+        min: 0
+        max: 1200
+        max_step: 200
+    methods:
+      Start: { allowed_states: [Stopped] }
+      Stop:  { allowed_states: [Running, Fault] }
+      Reset: { allowed_states: [Fault] }
+      SetSpeed: { allowed_states: [Running] }

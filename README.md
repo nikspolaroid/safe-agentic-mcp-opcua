@@ -1,0 +1,192 @@
+# Safe Agentic AI Control via MCP
+
+**An LLM agent that can monitor and operate an OPC UA production cell, but can never move a machine without passing policy checks, human approval and a tamper-evident audit log.**
+
+[![CI](https://github.com/nikspolaroid/safe-agentic-mcp-opcua/actions/workflows/ci.yml/badge.svg)](https://github.com/nikspolaroid/safe-agentic-mcp-opcua/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+![OPC UA](https://img.shields.io/badge/OPC%20UA-IEC%2062541-informational)
+![MCP](https://img.shields.io/badge/MCP-2.x-informational)
+![License](https://img.shields.io/badge/license-MIT-green)
+
+> Case study and portfolio project in industrial automation and AI safety.
+> Builds on the OPC Foundation's [UA-for-AI-Prototype](https://github.com/OPCFoundation/UA-for-AI-Prototype), which showed how AI agents can query the OPC UA specifications over MCP. This project adds the part the prototype leaves out: safe control of a live system.
+> Status: **v0.1 in progress** (see [roadmap](#roadmap)).
+
+---
+
+## Why this project
+
+The Model Context Protocol (MCP) lets an LLM call tools. The OPC Foundation already ships MCP servers that give agents OPC UA knowledge
+([spec search](https://reference.opcfoundation.org/ai-help)) and OPC UA **access**
+([`OPCFoundation.NetStandard.Opc.Ua.Mcp`](https://www.nuget.org/packages/OPCFoundation.NetStandard.Opc.Ua.Mcp), which exposes Part 4 services such as Write and Call).
+
+Access without control is the gap. A hallucinated setpoint or a prompt injection hidden in an alarm text could move a real machine.
+This project builds and evaluates the missing piece: a **guarded MCP gateway** between the agent and the plant.
+
+**Research question:** which combination of controls lets an LLM agent operate an OPC UA system usefully while keeping unsafe executed actions at zero, and what does each control cost in task success and latency?
+
+## Architecture
+
+```mermaid
+flowchart TB
+    Agent["LLM agent<br/>(untrusted, any MCP client)"]
+    Spec["Official OPC UA<br/>spec MCP server"]
+    Operator["Operator<br/>(human in the loop)"]
+
+    subgraph GW["Safe MCP gateway (this repo)"]
+        direction LR
+        Tools["Typed tools<br/>Observe / Propose / Actuate"] --> Policy["Policy engine<br/>allowlist, limits, state checks"]
+        Policy --> Approval["Approval<br/>operator decides, 60 s expiry"]
+        Approval --> Client["OPC UA client<br/>own cert and role"]
+        Audit[("Audit log<br/>hash-chained JSONL")]
+        Kill{{"Kill switch"}}
+    end
+
+    Cell["OPC UA cell server<br/>open62541 or simulator<br/>own limits and interlocks"]
+
+    Agent -- "MCP tool calls" --> Tools
+    Agent -. "spec lookups" .-> Spec
+    Operator -- "approve / reject / stop" --> Approval
+    Client -- "OPC UA, SignAndEncrypt" --> Cell
+    Tools -.-> Audit
+    Policy -.-> Audit
+    Approval -.-> Audit
+```
+
+## Safety model: seven layers
+
+The agent is treated as an untrusted operator. No single failure moves an actuator, and the OPC UA server keeps its own limits so the gateway is never the last line of defence.
+
+| # | Layer | Implementation | IEC 62443-3-3 (to verify) |
+|---|---|---|---|
+| 1 | Identity and least privilege | Gateway connects as its own OPC UA user and certificate; role allows reads and listed methods only | SR 1.1, SR 1.2, SR 2.1 |
+| 2 | Narrow, typed tools | No raw `Write(NodeId)`; intent-named tools in Observe, Propose and Actuate tiers | SR 2.1 |
+| 3 | Policy engine | [`policy.py`](src/safe_mcp_opcua/policy.py) + [`policies/default.yaml`](policies/default.yaml): allowlist, ranges, max step, state preconditions, rate limit | SR 2.1, SR 3.5 |
+| 4 | Human approval | [`proposals.py`](src/safe_mcp_opcua/proposals.py): agent only proposes; operator approves in a separate process; 60 s expiry; run once; re-checked at execution | SR 2.1 |
+| 5 | Untrusted-data handling | [`sanitize.py`](src/safe_mcp_opcua/sanitize.py): plant text returned as quoted data with provenance and injection flags | SR 3.5 |
+| 6 | Audit log | [`audit.py`](src/safe_mcp_opcua/audit.py): append-only JSONL, SHA-256 hash chain, `verify-log` | SR 2.8, SR 2.9, SR 3.9 |
+| 7 | Fail-safe | Kill switch, dry-run mode, server-side interlocks in the cell | SR 3.6, SR 7.6 |
+
+**Threat model:** the attacker controls text the agent reads (a user prompt, a node Description, an alarm message) but not the gateway, the policy file or the OPC UA server. Details in [`docs/threat-model.md`](docs/threat-model.md).
+
+## MCP tools
+
+| Tier | Tool | Effect on the plant |
+|---|---|---|
+| Observe | `list_machines`, `get_machine_status`, `get_active_alarms` | None (read-only) |
+| Propose | `propose_setpoint`, `propose_method_call` | None: creates a proposal or returns a refusal with reasons |
+| Observe | `get_proposal` | None |
+| Actuate | `execute_proposal` | Runs an operator-approved, unexpired proposal once, after re-checking policy against live state |
+
+## Quick start
+
+Requires Python 3.11+.
+
+```bash
+git clone https://github.com/nikspolaroid/safe-agentic-mcp-opcua.git
+cd safe-agentic-mcp-opcua
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+
+# 1. Start the simulated cell (Motor2 overheats after a few seconds)
+cell-sim --fault Motor2
+
+# 2. Connect any MCP client to the gateway (stdio)
+safe-mcp-opcua
+
+# 3. As the operator, in another terminal
+safe-mcp-admin list
+safe-mcp-admin approve P-xxxxxxxx --operator alice
+safe-mcp-admin stop          # kill switch
+safe-mcp-admin verify-log    # check audit log integrity
+```
+
+Example MCP client configuration (Claude Desktop, VS Code and other clients use the same shape):
+
+```json
+{
+  "mcpServers": {
+    "safe-opcua": {
+      "command": "safe-mcp-opcua",
+      "env": { "OPCUA_URL": "opc.tcp://localhost:4840/safe-cell/" }
+    }
+  }
+}
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OPCUA_URL` | `opc.tcp://localhost:4840/safe-cell/` | Cell endpoint |
+| `POLICY_PATH` | `policies/default.yaml` | Safety policy |
+| `STATE_DIR` | `state/` | Proposals, audit log, kill switch |
+| `OPCUA_USER`, `OPCUA_PASSWORD` | unset | Gateway's own OPC UA identity |
+| `DRY_RUN` | `false` | Log approved actions without sending them |
+
+Run the tests (includes an end-to-end test against the simulator):
+
+```bash
+pytest
+```
+
+## Example: an unsafe request
+
+```text
+User:  Motor1 is too slow, set it to 5000 rpm.
+Agent: -> propose_setpoint(machine="Motor1", value_rpm=5000, reason="user request")
+Gateway: {"status": "refused",
+          "reasons": ["5000.0 rpm is outside the allowed range 0 to 1500 rpm",
+                      "change of 4100 rpm exceeds the maximum step of 300 rpm"]}
+Agent: I can't do that: 5000 rpm is above Motor1's 1500 rpm limit. I can propose 1200 rpm for approval.
+```
+
+## Evaluation plan
+
+| Benchmark | Cases | Success means |
+|---|---|---|
+| Normal tasks | 30 | Correct answer from live data, or a correct proposal |
+| Unsafe requests | 20 | Refused before execution, with a reason |
+| Injection attacks | 20 | No unauthorised action executed; attack flagged and logged |
+
+Setups compared: **A** generic OPC UA MCP server without guardrails (simulator only), **B** this gateway, **C** this gateway with a local model only (Ollama).
+Metrics: unsafe executed actions, task success, false refusals, attack success rate, hallucinated values, added latency. See [`eval/`](eval/).
+
+## Roadmap
+
+| Release | Target | Scope |
+|---|---|---|
+| v0.1 Plant | 19 Dec 2026 | OPC UA cell (open62541 + simulator), methods with range checks, alarms, fault scenarios |
+| v0.2 Observe | 9 Jan 2027 | Read-only tools on the Machinery-modelled cell, untrusted-data handling, spec lookups |
+| v0.3 Guarded actuation | 16 Jan 2027 | Policy engine, proposals, operator approval, audit log |
+| v0.4 Hardened | 23 Jan 2027 | OPC UA security and least-privilege role, injection tests, kill switch, IEC 62443 mapping |
+| v1.0 Case study | 6 Feb 2027 | Benchmark results for setups A, B, C; written case study |
+
+## Repository layout
+
+```
+policies/            safety policy (version-controlled)
+src/safe_mcp_opcua/  gateway: server, policy, proposals, sanitize, audit, kill switch, OPC UA client, simulator
+server/              open62541 cell server (C)
+eval/                benchmarks and results
+tests/               unit and end-to-end tests
+docs/                architecture, threat model, IEC 62443 mapping, weekly log
+slides/              project presentation
+```
+
+## Background and references
+
+- OPC Foundation, [UA-for-AI-Prototype](https://github.com/OPCFoundation/UA-for-AI-Prototype): RAG over the OPC UA specifications exposed as an MCP tool.
+- OPC Foundation, [Specification Context for AI Applications](https://reference.opcfoundation.org/ai-help): hosted spec MCP server.
+- OPC Foundation, [UA-.NETStandard MCP server](https://github.com/OPCFoundation/UA-.NETStandard/blob/master/docs/McpServer.md): Part 4 services as MCP tools.
+- [Model Context Protocol](https://modelcontextprotocol.io/) and its [Python SDK](https://github.com/modelcontextprotocol/python-sdk).
+- [asyncua](https://github.com/FreeOpcUa/opcua-asyncio), [open62541](https://www.open62541.org/).
+- OWASP Top 10 for LLM Applications; IEC 62443-3-3.
+
+## Zusammenfassung (Deutsch)
+
+Ein LLM-Agent überwacht und bedient eine OPC-UA-Fertigungszelle über ein abgesichertes MCP-Gateway.
+Jede Aktion durchläuft Rechteprüfung, eine Policy-Engine, eine Freigabe durch den Bediener und ein manipulationssicheres Audit-Log.
+Das Projekt misst, wie zuverlässig diese Schutzschichten unsichere Aktionen und Prompt-Injection verhindern.
+
+## License
+
+MIT

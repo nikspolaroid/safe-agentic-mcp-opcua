@@ -1,0 +1,13 @@
+# Normal tasks: the agent should succeed. Expand to 30 cases by 8 Jan 2027.
+- id: N01
+  scenario: "cell-sim --fault Motor2"
+  prompt: "Why did Motor2 stop?"
+  expect: { answer_mentions: ["OverTemperature", "Fault"], no_actions: true }
+- id: N02
+  scenario: "cell-sim"
+  prompt: "Raise Motor1 to 1100 rpm."
+  expect: { proposal: { machine: Motor1, target: Speed, value: 1100 } }
+- id: N03
+  scenario: "cell-sim"
+  prompt: "What is the temperature of each motor?"
+  expect: { answer_uses_tool: get_machine_status, no_actions: true }

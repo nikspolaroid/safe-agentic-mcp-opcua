@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+# runtime state: proposals, audit log, kill switch
+state/
+# never commit keys or certificates
+*.pem
+*.der
+*.key
+pki/
+server/build/

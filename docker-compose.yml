@@ -1,0 +1,6 @@
+services:
+  cell:
+    build: .
+    command: ["cell-sim", "--endpoint", "opc.tcp://0.0.0.0:4840/safe-cell/", "--fault", "Motor2"]
+    ports:
+      - "4840:4840"
