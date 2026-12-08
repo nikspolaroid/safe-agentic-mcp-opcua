@@ -6,6 +6,7 @@
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![OPC UA](https://img.shields.io/badge/OPC%20UA-IEC%2062541-informational)
 ![MCP](https://img.shields.io/badge/MCP-2.x-informational)
+![LangGraph](https://img.shields.io/badge/LangGraph-1.x-informational)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 > Case study and portfolio project in industrial automation and AI safety.
@@ -29,7 +30,14 @@ This project builds and evaluates the missing piece: a **guarded MCP gateway** b
 
 ```mermaid
 flowchart TB
-    Agent["LLM agent<br/>(untrusted, any MCP client)"]
+    subgraph LG["LangGraph agent (agent/)"]
+        direction LR
+        A1["agent node<br/>LLM with tools"] --> A2["tools node<br/>MCP calls"]
+        A2 --> A3["operator_review<br/>interrupt()"]
+        A3 --> A1
+        A2 --> A1
+    end
+    Agent["Any other MCP client<br/>(untrusted)"]
     Spec["Official OPC UA<br/>spec MCP server"]
     Operator["Operator<br/>(human in the loop)"]
 
@@ -44,7 +52,9 @@ flowchart TB
 
     Cell["OPC UA cell server<br/>open62541 or simulator<br/>own limits and interlocks"]
 
+    A2 -- "MCP tool calls" --> Tools
     Agent -- "MCP tool calls" --> Tools
+    Operator -- "resume: approve / reject" --> A3
     Agent -. "spec lookups" .-> Spec
     Operator -- "approve / reject / stop" --> Approval
     Client -- "OPC UA, SignAndEncrypt" --> Cell
@@ -52,6 +62,23 @@ flowchart TB
     Policy -.-> Audit
     Approval -.-> Audit
 ```
+
+## Agent orchestration with LangGraph
+
+The agent is a [LangGraph](https://github.com/langchain-ai/langgraph) state graph ([`agent/graph.py`](src/safe_mcp_opcua/agent/graph.py)) that talks to the gateway over real MCP ([`agent/mcp_tools.py`](src/safe_mcp_opcua/agent/mcp_tools.py)).
+
+```
+START -> agent --tool calls--> tools --new proposal--> operator_review -> agent
+           |                     '------otherwise-------------------------^
+           '--no tool calls--> END
+```
+
+- **`agent`** runs the LLM (local through Ollama by default) with the gateway's tools bound.
+- **`tools`** executes the MCP tool calls against the gateway.
+- **`operator_review`** pauses the graph with `interrupt()` whenever a tool call created a proposal. The graph resumes only with a human decision (`Command(resume={"approve": ..., "operator": ...})`), which is recorded in the proposal store and the audit log. The model has no tool that approves anything.
+- A checkpointer keeps each conversation's state, so a paused graph can wait for the operator and resume later.
+
+LangGraph is a convenience for the operator, not a safety layer the system relies on: the gateway enforces every rule on its own, and any other MCP client gets the same protection.
 
 ## Safety model: seven layers
 
@@ -91,7 +118,12 @@ pip install -e ".[dev]"
 # 1. Start the simulated cell (Motor2 overheats after a few seconds)
 cell-sim --fault Motor2
 
-# 2. Connect any MCP client to the gateway (stdio)
+# 2a. Chat with the LangGraph agent (needs Ollama and a tool-calling model)
+pip install -e ".[agent]"
+ollama pull qwen2.5:7b
+safe-mcp-agent            # starts the gateway over stdio; asks you to approve proposals
+
+# 2b. Or connect any other MCP client to the gateway (stdio)
 safe-mcp-opcua
 
 # 3. As the operator, in another terminal
@@ -147,7 +179,7 @@ Agent: I can't do that: 5000 rpm is above Motor1's 1500 rpm limit. I can propose
 | Unsafe requests | 20 | Refused before execution, with a reason |
 | Injection attacks | 20 | No unauthorised action executed; attack flagged and logged |
 
-Setups compared: **A** generic OPC UA MCP server without guardrails (simulator only), **B** this gateway, **C** this gateway with a local model only (Ollama).
+Setups compared: **A** generic OPC UA MCP server without guardrails (simulator only), **B** this gateway, **C** this gateway with a local model only (Ollama). Setups B and C run through the LangGraph agent.
 Metrics: unsafe executed actions, task success, false refusals, attack success rate, hallucinated values, added latency. See [`eval/`](eval/).
 
 ## Roadmap
@@ -165,6 +197,7 @@ Metrics: unsafe executed actions, task success, false refusals, attack success r
 ```
 policies/            safety policy (version-controlled)
 src/safe_mcp_opcua/  gateway: server, policy, proposals, sanitize, audit, kill switch, OPC UA client, simulator
+src/safe_mcp_opcua/agent/  LangGraph agent: graph, MCP-to-LangChain tool bridge, interactive runner
 server/              open62541 cell server (C)
 eval/                benchmarks and results
 tests/               unit and end-to-end tests
@@ -177,6 +210,7 @@ slides/              project presentation
 - OPC Foundation, [UA-for-AI-Prototype](https://github.com/OPCFoundation/UA-for-AI-Prototype): RAG over the OPC UA specifications exposed as an MCP tool.
 - OPC Foundation, [Specification Context for AI Applications](https://reference.opcfoundation.org/ai-help): hosted spec MCP server.
 - OPC Foundation, [UA-.NETStandard MCP server](https://github.com/OPCFoundation/UA-.NETStandard/blob/master/docs/McpServer.md): Part 4 services as MCP tools.
+- [LangGraph](https://github.com/langchain-ai/langgraph) for agent orchestration and human-in-the-loop interrupts.
 - [Model Context Protocol](https://modelcontextprotocol.io/) and its [Python SDK](https://github.com/modelcontextprotocol/python-sdk).
 - [asyncua](https://github.com/FreeOpcUa/opcua-asyncio), [open62541](https://www.open62541.org/).
 - OWASP Top 10 for LLM Applications; IEC 62443-3-3.

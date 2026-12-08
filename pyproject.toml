@@ -16,12 +16,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.6"]
+agent = ["langgraph>=1.2", "langchain-core>=1.9", "langchain-ollama>=1.2"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.6", "langgraph>=1.2", "langchain-core>=1.9"]
 
 [project.scripts]
 safe-mcp-opcua = "safe_mcp_opcua.server:main"
 safe-mcp-admin = "safe_mcp_opcua.cli:main"
 cell-sim = "safe_mcp_opcua.sim:main"
+safe-mcp-agent = "safe_mcp_opcua.agent.run:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/safe_mcp_opcua"]

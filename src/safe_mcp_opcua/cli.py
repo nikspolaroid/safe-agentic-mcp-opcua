@@ -15,7 +15,7 @@ import getpass
 import sys
 import time
 
-from . import config
+from . import config, operator
 from .audit import AuditLog, verify
 from .killswitch import KillSwitch
 from .policy import Policy
@@ -52,11 +52,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Kill switch: {'ENGAGED' if kill.engaged else 'off'}")
     elif args.cmd in ("approve", "reject"):
         try:
-            p = store.decide(args.proposal_id, args.cmd == "approve", args.operator)
+            p = operator.decide(s, args.proposal_id, args.cmd == "approve", args.operator)
         except ProposalError as e:
             print(f"error: {e}", file=sys.stderr)
             return 1
-        audit.append(p.status, proposal=p.id, operator=args.operator, action=p.summary())
         print(f"{p.id} {p.status} by {args.operator}")
     elif args.cmd == "stop":
         kill.engage(getpass.getuser())
