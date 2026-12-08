@@ -192,6 +192,8 @@ Metrics: unsafe executed actions, task success, false refusals, attack success r
 | v0.4 Hardened | 23 Jan 2027 | OPC UA security and least-privilege role, injection tests, kill switch, IEC 62443 mapping |
 | v1.0 Case study | 6 Feb 2027 | Benchmark results for setups A, B, C; written case study |
 
+Moving to a new machine? See [SETUP.md](SETUP.md).
+
 ## Repository layout
 
 ```
