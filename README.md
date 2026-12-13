@@ -133,7 +133,7 @@ safe-mcp-admin stop          # kill switch
 safe-mcp-admin verify-log    # check audit log integrity
 ```
 
-Example MCP client configuration (Claude Desktop, VS Code and other clients use the same shape):
+Example MCP client configuration (Claude Desktop shape; VS Code's `.vscode/mcp.json` uses a top-level `servers` key instead of `mcpServers`):
 
 ```json
 {
@@ -153,12 +153,39 @@ Example MCP client configuration (Claude Desktop, VS Code and other clients use 
 | `STATE_DIR` | `state/` | Proposals, audit log, kill switch |
 | `OPCUA_USER`, `OPCUA_PASSWORD` | unset | Gateway's own OPC UA identity |
 | `DRY_RUN` | `false` | Log approved actions without sending them |
+| `OLLAMA_MODEL` | `qwen2.5:7b` | Local model used by `safe-mcp-agent` |
 
 Run the tests (includes an end-to-end test against the simulator):
 
 ```bash
 pytest
 ```
+
+### Running on Windows
+
+Everything above also runs natively on Windows 11 (checked with Python 3.12; WSL2 is only needed for Docker Desktop). The differences:
+
+- Activate the venv with `.venv\Scripts\activate` in cmd, or `.venv\Scripts\Activate.ps1` in PowerShell. PowerShell only runs that script after `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+- `safe-mcp-agent` starts the gateway by its command name (`safe-mcp-opcua`), so `.venv\Scripts` must be on `PATH`. Activating the venv does that; calling `.venv\Scripts\safe-mcp-agent.exe` without activating does not.
+- **Port 4840 may already be taken.** Many OPC UA products install the OPC Foundation's Local Discovery Server (Windows service `UALDS`), which listens on 4840. `cell-sim` then fails with `PermissionError ... [WinError 10013]`. Leave the service running and use another port for the cell:
+
+  ```powershell
+  cell-sim --endpoint opc.tcp://0.0.0.0:4841/safe-cell/ --fault Motor2
+  # in the terminal that runs the agent or the gateway:
+  $env:OPCUA_URL = "opc.tcp://localhost:4841/safe-cell/"
+  ```
+
+  With Docker, publish the container on another host port. Compose picks up a `docker-compose.override.yml` next to `docker-compose.yml` automatically:
+
+  ```yaml
+  services:
+    cell:
+      ports: !override
+        - "4841:4840"
+  ```
+
+- **UaExpert:** add the cell under *Custom Discovery* as `opc.tcp://localhost:4841`. *Local* discovery only asks the discovery server on 4840, and the cell does not register there.
+- **Wireshark:** capture on the Npcap loopback adapter. Wireshark decodes OPC UA only on port 4840 by default, so use *Analyze → Decode As* to decode TCP port 4841 as OPC UA, then filter on `opcua`.
 
 ## Example: an unsafe request
 
