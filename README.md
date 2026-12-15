@@ -48,40 +48,11 @@ This project builds and evaluates the missing piece: a **guarded MCP gateway** b
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    subgraph LG["LangGraph agent (agent/)"]
-        direction LR
-        A1["agent node<br/>LLM with tools"] --> A2["tools node<br/>MCP calls"]
-        A2 --> A3["operator_review<br/>interrupt()"]
-        A3 --> A1
-        A2 --> A1
-    end
-    Agent["Any other MCP client<br/>(untrusted)"]
-    Spec["Official OPC UA<br/>spec MCP server"]
-    Operator["Operator<br/>(human in the loop)"]
+<p align="center">
+  <img src="docs/media/architecture.svg" width="100%" alt="Architecture. An untrusted LLM agent, or any MCP client, calls the safe MCP gateway over MCP. A change passes four steps: 1 typed tools and sanitizer, 2 policy engine, 3 operator approval, 4 the gateway's OPC UA client, which then calls the OPC UA cell. The cell keeps its own interlocks. The operator approves, rejects or stops outside MCP, and every step goes to a hash-chained audit log.">
+</p>
 
-    subgraph GW["Safe MCP gateway (this repo)"]
-        direction LR
-        Tools["Typed tools<br/>Observe / Propose / Actuate"] --> Policy["Policy engine<br/>allowlist, limits, state checks"]
-        Policy --> Approval["Approval<br/>operator decides, 60 s expiry"]
-        Approval --> Client["OPC UA client<br/>own cert and role"]
-        Audit[("Audit log<br/>hash-chained JSONL")]
-        Kill{{"Kill switch"}}
-    end
-
-    Cell["OPC UA cell server<br/>open62541 or simulator<br/>own limits and interlocks"]
-
-    A2 -- "MCP tool calls" --> Tools
-    Agent -- "MCP tool calls" --> Tools
-    Operator -- "resume: approve / reject" --> A3
-    Agent -. "spec lookups" .-> Spec
-    Operator -- "approve / reject / stop" --> Approval
-    Client -- "OPC UA, SignAndEncrypt" --> Cell
-    Tools -.-> Audit
-    Policy -.-> Audit
-    Approval -.-> Audit
-```
+Every change takes the path ① to ④; reads need no approval. The operator's actions (orange) never pass through MCP, so the model cannot produce them. Dashed boxes are planned; progress per release is in the [roadmap](#roadmap).
 
 ## Agent orchestration with LangGraph
 
@@ -104,6 +75,13 @@ LangGraph is a convenience for the operator, not a safety layer the system relie
 
 The agent is treated as an untrusted operator. No single failure moves an actuator, and the OPC UA server keeps its own limits so the gateway is never the last line of defence.
 
+<p align="center">
+  <img src="docs/media/safety-layers.svg" width="100%" alt="Seven control layers with status on 15 Dec 2026: 1 identity and least privilege (partly: own OPC UA user, certificate and role in v0.4), 2 narrow typed tools, 3 policy engine, 4 human approval, 5 untrusted-data handling, 6 tamper-evident audit log, 7 fail-safe (all built), each with draft IEC 62443-3-3 references.">
+</p>
+
+<details>
+<summary>Where each layer lives in the code, with IEC 62443-3-3 references</summary>
+
 | # | Layer | Implementation | IEC 62443-3-3 (to verify) |
 |---|---|---|---|
 | 1 | Identity and least privilege | Gateway connects as its own OPC UA user and certificate; role allows reads and listed methods only | SR 1.1, SR 1.2, SR 2.1 |
@@ -113,6 +91,8 @@ The agent is treated as an untrusted operator. No single failure moves an actuat
 | 5 | Untrusted-data handling | [`sanitize.py`](src/safe_mcp_opcua/sanitize.py): plant text returned as quoted data with provenance and injection flags | SR 3.5 |
 | 6 | Audit log | [`audit.py`](src/safe_mcp_opcua/audit.py): append-only JSONL, SHA-256 hash chain, `verify-log` | SR 2.8, SR 2.9, SR 3.9 |
 | 7 | Fail-safe | Kill switch, dry-run mode, server-side interlocks in the cell | SR 3.6, SR 7.6 |
+
+</details>
 
 **Threat model:** the attacker controls text the agent reads (a user prompt, a node Description, an alarm message) but not the gateway, the policy file or the OPC UA server. Details in [`docs/threat-model.md`](docs/threat-model.md).
 
