@@ -20,9 +20,9 @@
 Recorded on 15 Dec 2026: the LangGraph agent with a local model (qwen2.5:7b via Ollama) works through the gateway on the Python simulator; UaExpert watches the cell.
 The video is sped up while the model thinks, and says so on screen.
 
-[![Agent terminal after the approved change (left) and UaExpert showing Motor1 SpeedSetpoint 1200 (right). Click for the video.](docs/media/demo-approval.png)](docs/media/demo.mp4)
+[![Agent terminal after the approved change (left) and UaExpert showing Motor1 SpeedSetpoint 1200 (right). Click to download the video.](docs/media/demo-approval.png)](docs/media/demo.mp4?raw=true)
 
-[Demo video (MP4, 47 s)](docs/media/demo.mp4). What happens:
+[Download the demo video](docs/media/demo.mp4?raw=true) (MP4, 47 s, 1.7 MB). What happens:
 
 1. The operator asks for 5000 rpm. The gateway refuses: outside the allowed range 0 to 1500 rpm.
 2. The agent tries 1500 rpm. Refused again: a change of 600 rpm exceeds the maximum step of 300 rpm.
