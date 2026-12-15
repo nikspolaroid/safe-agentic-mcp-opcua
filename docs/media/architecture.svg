@@ -133,9 +133,11 @@
   <text x="726" y="395" class="box-sub">• state checks on methods</text>
   <text x="726" y="412" class="box-sub">• refuses with Bad codes</text>
 
-  <text x="712" y="462" class="note">The cell keeps its own limits,</text>
-  <text x="712" y="480" class="note">so the gateway is never the</text>
-  <text x="712" y="498" class="note">last line of defence.</text>
+  <text x="712" y="456" class="note">Safety stays below the gateway:</text>
+  <text x="712" y="474" class="note">the drive's own limits and, where</text>
+  <text x="712" y="492" class="note">needed, safety-rated functions</text>
+  <text x="712" y="510" class="note">such as SLS. The gateway is not</text>
+  <text x="712" y="528" class="note">a safety function.</text>
 
   <!-- Agent side edges -->
   <path d="M 120 192 L 120 206" class="line-dashed" marker-end="url(#arrow)"/>

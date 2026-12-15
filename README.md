@@ -73,10 +73,10 @@ LangGraph is a convenience for the operator, not a safety layer the system relie
 
 ## Safety model: seven layers
 
-The agent is treated as an untrusted operator. No single failure moves an actuator, and the OPC UA server keeps its own limits so the gateway is never the last line of defence.
+The agent is treated as an untrusted operator. No single failure moves an actuator, and the OPC UA server keeps its own limits so the gateway is never the last line of defence. The gateway is operational policy, not a safety function: protection of people and equipment belongs in the drive and, where the risk assessment calls for it, safety-rated functions such as SLS ([threat model](docs/threat-model.md#the-gateway-is-not-a-safety-function)).
 
 <p align="center">
-  <img src="docs/media/safety-layers.svg" width="100%" alt="Seven control layers with status on 15 Dec 2026: 1 identity and least privilege (partly: own OPC UA user, certificate and role in v0.4), 2 narrow typed tools, 3 policy engine, 4 human approval, 5 untrusted-data handling, 6 tamper-evident audit log, 7 fail-safe (all built), each with draft IEC 62443-3-3 references.">
+  <img src="docs/media/safety-layers.svg" width="100%" alt="Seven control layers with status on 15 Dec 2026: 1 identity and least privilege (partly: own OPC UA user, certificate and role in v0.4), 2 narrow typed tools, 3 policy engine, 4 human approval, 5 untrusted-data handling (built), 6 tamper-evident audit log (partly: off-host anchor in v0.4), 7 fail-safe (built), each with draft IEC 62443-3-3 references.">
 </p>
 
 <details>
@@ -89,7 +89,7 @@ The agent is treated as an untrusted operator. No single failure moves an actuat
 | 3 | Policy engine | [`policy.py`](src/safe_mcp_opcua/policy.py) + [`policies/default.yaml`](policies/default.yaml): allowlist, ranges, max step, state preconditions, rate limit | SR 2.1, SR 3.5 |
 | 4 | Human approval | [`proposals.py`](src/safe_mcp_opcua/proposals.py): agent only proposes; operator approves in a separate process; 60 s expiry; run once; re-checked at execution | SR 2.1 |
 | 5 | Untrusted-data handling | [`sanitize.py`](src/safe_mcp_opcua/sanitize.py): plant text returned as quoted data with provenance and injection flags | SR 3.5 |
-| 6 | Audit log | [`audit.py`](src/safe_mcp_opcua/audit.py): append-only JSONL, SHA-256 hash chain, `verify-log` | SR 2.8, SR 2.9, SR 3.9 |
+| 6 | Audit log | [`audit.py`](src/safe_mcp_opcua/audit.py): append-only JSONL, SHA-256 hash chain, `verify-log`; head hash anchored off-host in v0.4 ([known limits](docs/threat-model.md#known-limits-of-the-audit-log)) | SR 2.8, SR 2.9, SR 3.9 |
 | 7 | Fail-safe | Kill switch, dry-run mode, server-side interlocks in the cell | SR 3.6, SR 7.6 |
 
 </details>
@@ -215,9 +215,9 @@ Metrics: unsafe executed actions, task success, false refusals, attack success r
 |---|---|---|---|
 | v0.1 Plant | 19 Dec 2026 | OPC UA cell (open62541 + simulator), methods with range checks, alarms, fault scenarios | In progress: Python simulator done; open62541 server not in `server/` yet |
 | v0.2 Observe | 9 Jan 2027 | Read-only tools on the Machinery-modelled cell, untrusted-data handling, spec lookups | Partly: three read-only tools and untrusted-text wrapping work; Machinery model and spec lookups open |
-| v0.3 Guarded actuation | 16 Jan 2027 | Policy engine, proposals, operator approval, audit log | Working on the simulator, ahead of plan (see [demo](#demo)); LangGraph agent with operator interrupt |
-| v0.4 Hardened | 23 Jan 2027 | OPC UA security and least-privilege role, injection tests, kill switch, IEC 62443 mapping | Partly: kill switch, injection flagging with unit tests, IEC 62443 mapping draft; OPC UA security and role open |
-| v1.0 Case study | 6 Feb 2027 | Benchmark results for setups A, B, C; written case study | Not started: 7 of 70 benchmark cases written, runner not built |
+| v0.3 Guarded actuation | 16 Jan 2027 | Policy engine, proposals, operator approval, audit log; refusals shown to the operator by the gateway, not only in the model's answer | Working on the simulator, ahead of plan (see [demo](#demo)); LangGraph agent with operator interrupt; refusals still reach the operator only through the model's answer |
+| v0.4 Hardened | 23 Jan 2027 | OPC UA security and least-privilege role, injection tests, kill switch, IEC 62443 mapping, audit head hash anchored off-host | Partly: kill switch, injection flagging with unit tests, IEC 62443 mapping draft; OPC UA security, role and audit anchoring open |
+| v1.0 Case study | 6 Feb 2027 | Benchmark results for setups A, B, C, including honest reporting of refusals; written case study | Not started: 7 of 70 benchmark cases written, runner not built |
 
 Moving to a new machine? See [SETUP.md](SETUP.md).
 

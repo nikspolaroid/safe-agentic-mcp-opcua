@@ -78,8 +78,8 @@
     <rect x="18" y="0" width="866" height="34" rx="5" class="row"/>
     <rect x="26" y="7" width="24" height="20" rx="4" class="badge"/><text x="38" y="21" class="num" text-anchor="middle">6</text>
     <text x="64" y="21" class="lbl">Tamper-evident audit log</text>
-    <text x="268" y="21" class="desc">Append-only JSONL with a SHA-256 hash chain, checked by verify-log</text>
-    <rect x="684" y="7" width="62" height="20" rx="10" class="built"/><text x="715" y="21" class="st" text-anchor="middle" fill="#166534">built</text>
+    <text x="268" y="21" class="desc">SHA-256 hash chain, checked by verify-log; off-host anchor in v0.4</text>
+    <rect x="684" y="7" width="62" height="20" rx="10" class="partly"/><text x="715" y="21" class="st" text-anchor="middle" fill="#92400e">partly</text>
     <rect x="756" y="7" width="120" height="20" rx="4" class="iec-pill"/><text x="816" y="21" class="iec" text-anchor="middle">SR 2.8 · 2.9 · 3.9</text>
   </g>
 
