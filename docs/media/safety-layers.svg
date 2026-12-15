@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 904 404" width="904" height="404" role="img" aria-labelledby="t d">
+  <title id="t">Defence in depth: seven control layers</title>
+  <desc id="d">Seven layers, each with what it does, its status on 15 Dec 2026 and the related IEC 62443-3-3 system requirements (draft mapping).</desc>
+  <defs>
+    <style>
+      .h1 { font: 700 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #0f172a; }
+      .sub { font: 400 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #475569; }
+      .head { font: 700 10.5px "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; fill: #64748b; letter-spacing: 0.05em; }
+      .num { font: 700 12px "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; fill: #ffffff; }
+      .lbl { font: 600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #0f172a; }
+      .desc { font: 400 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #475569; }
+      .iec { font: 500 10.5px "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; fill: #334155; }
+      .st { font: 600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .foot { font: italic 400 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #475569; }
+      .row { fill: #f8fafc; stroke: #e2e8f0; stroke-width: 1; }
+      .badge { fill: #0f172a; }
+      .iec-pill { fill: #e2e8f0; }
+      .built { fill: #dcfce7; }
+      .partly { fill: #fef3c7; }
+    </style>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="903" height="403" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="20" y="34" class="h1">Defence in depth: seven control layers</text>
+  <text x="20" y="54" class="sub">No single failure moves an actuator. Status on 15 Dec 2026, tested against the Python cell simulator.</text>
+
+  <text x="64" y="80" class="head">LAYER</text>
+  <text x="268" y="80" class="head">WHAT IT DOES</text>
+  <text x="715" y="80" class="head" text-anchor="middle">STATUS</text>
+  <text x="816" y="80" class="head" text-anchor="middle">IEC 62443-3-3</text>
+
+  <g transform="translate(0 88)">
+    <rect x="18" y="0" width="866" height="34" rx="5" class="row"/>
+    <rect x="26" y="7" width="24" height="20" rx="4" class="badge"/><text x="38" y="21" class="num" text-anchor="middle">1</text>
+    <text x="64" y="21" class="lbl">Identity and least privilege</text>
+    <text x="268" y="21" class="desc">Own OPC UA user; certificate + least-privilege role in v0.4</text>
+    <rect x="684" y="7" width="62" height="20" rx="10" class="partly"/><text x="715" y="21" class="st" text-anchor="middle" fill="#92400e">partly</text>
+    <rect x="756" y="7" width="120" height="20" rx="4" class="iec-pill"/><text x="816" y="21" class="iec" text-anchor="middle">SR 1.1 · 1.2 · 2.1</text>
+  </g>
+
+  <g transform="translate(0 128)">
+    <rect x="18" y="0" width="866" height="34" rx="5" class="row"/>
+    <rect x="26" y="7" width="24" height="20" rx="4" class="badge"/><text x="38" y="21" class="num" text-anchor="middle">2</text>
+    <text x="64" y="21" class="lbl">Narrow, typed tools</text>
+    <text x="268" y="21" class="desc">No raw node writes; 7 tools in observe, propose and act tiers</text>
+    <rect x="684" y="7" width="62" height="20" rx="10" class="built"/><text x="715" y="21" class="st" text-anchor="middle" fill="#166534">built</text>
+    <rect x="756" y="7" width="120" height="20" rx="4" class="iec-pill"/><text x="816" y="21" class="iec" text-anchor="middle">SR 2.1</text>
+  </g>
+
+  <g transform="translate(0 168)">
+    <rect x="18" y="0" width="866" height="34" rx="5" class="row"/>
+    <rect x="26" y="7" width="24" height="20" rx="4" class="badge"/><text x="38" y="21" class="num" text-anchor="middle">3</text>
+    <text x="64" y="21" class="lbl">Policy engine</text>
+    <text x="268" y="21" class="desc">YAML allowlist, ranges, max step, state preconditions, rate limit</text>
+    <rect x="684" y="7" width="62" height="20" rx="10" class="built"/><text x="715" y="21" class="st" text-anchor="middle" fill="#166534">built</text>
+    <rect x="756" y="7" width="120" height="20" rx="4" class="iec-pill"/><text x="816" y="21" class="iec" text-anchor="middle">SR 2.1 · 3.5</text>
+  </g>
+
+  <g transform="translate(0 208)">
+    <rect x="18" y="0" width="866" height="34" rx="5" class="row"/>
+    <rect x="26" y="7" width="24" height="20" rx="4" class="badge"/><text x="38" y="21" class="num" text-anchor="middle">4</text>
+    <text x="64" y="21" class="lbl">Human approval</text>
+    <text x="268" y="21" class="desc">Operator decides outside MCP; 60 s expiry; single use; re-checked</text>
+    <rect x="684" y="7" width="62" height="20" rx="10" class="built"/><text x="715" y="21" class="st" text-anchor="middle" fill="#166534">built</text>
+    <rect x="756" y="7" width="120" height="20" rx="4" class="iec-pill"/><text x="816" y="21" class="iec" text-anchor="middle">SR 2.1</text>
+  </g>
+
+  <g transform="translate(0 248)">
+    <rect x="18" y="0" width="866" height="34" rx="5" class="row"/>
+    <rect x="26" y="7" width="24" height="20" rx="4" class="badge"/><text x="38" y="21" class="num" text-anchor="middle">5</text>
+    <text x="64" y="21" class="lbl">Untrusted-data handling</text>
+    <text x="268" y="21" class="desc">Plant text wrapped as data with its source and injection flags</text>
+    <rect x="684" y="7" width="62" height="20" rx="10" class="built"/><text x="715" y="21" class="st" text-anchor="middle" fill="#166534">built</text>
+    <rect x="756" y="7" width="120" height="20" rx="4" class="iec-pill"/><text x="816" y="21" class="iec" text-anchor="middle">SR 3.5</text>
+  </g>
+
+  <g transform="translate(0 288)">
+    <rect x="18" y="0" width="866" height="34" rx="5" class="row"/>
+    <rect x="26" y="7" width="24" height="20" rx="4" class="badge"/><text x="38" y="21" class="num" text-anchor="middle">6</text>
+    <text x="64" y="21" class="lbl">Tamper-evident audit log</text>
+    <text x="268" y="21" class="desc">Append-only JSONL with a SHA-256 hash chain, checked by verify-log</text>
+    <rect x="684" y="7" width="62" height="20" rx="10" class="built"/><text x="715" y="21" class="st" text-anchor="middle" fill="#166534">built</text>
+    <rect x="756" y="7" width="120" height="20" rx="4" class="iec-pill"/><text x="816" y="21" class="iec" text-anchor="middle">SR 2.8 · 2.9 · 3.9</text>
+  </g>
+
+  <g transform="translate(0 328)">
+    <rect x="18" y="0" width="866" height="34" rx="5" class="row"/>
+    <rect x="26" y="7" width="24" height="20" rx="4" class="badge" style="fill:#dc2626"/><text x="38" y="21" class="num" text-anchor="middle">7</text>
+    <text x="64" y="21" class="lbl">Fail-safe</text>
+    <text x="268" y="21" class="desc">Kill switch, dry-run mode, the cell's own limits and state checks</text>
+    <rect x="684" y="7" width="62" height="20" rx="10" class="built"/><text x="715" y="21" class="st" text-anchor="middle" fill="#166534">built</text>
+    <rect x="756" y="7" width="120" height="20" rx="4" class="iec-pill"/><text x="816" y="21" class="iec" text-anchor="middle">SR 3.6 · 7.6</text>
+  </g>
+
+  <text x="20" y="390" class="foot">SR references are a draft mapping to IEC 62443-3-3, still to verify (docs/iec62443-mapping.md).</text>
+</svg>
