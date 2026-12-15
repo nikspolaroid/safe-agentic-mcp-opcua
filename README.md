@@ -11,9 +11,29 @@
 
 > Case study and portfolio project in industrial automation and AI safety.
 > Builds on the OPC Foundation's [UA-for-AI-Prototype](https://github.com/OPCFoundation/UA-for-AI-Prototype), which showed how AI agents can query the OPC UA specifications over MCP. This project adds the part the prototype leaves out: safe control of a live system.
-> Status: **v0.1 in progress** (see [roadmap](#roadmap)).
+> Status: **v0.1 in progress**. First end-to-end [demo](#demo) recorded on 15 Dec 2026; progress per release in the [roadmap](#roadmap) and the [weekly log](docs/weekly-log.md).
 
 ---
+
+## Demo
+
+Recorded on 15 Dec 2026: the LangGraph agent with a local model (qwen2.5:7b via Ollama) works through the gateway on the Python simulator; UaExpert watches the cell.
+The video is sped up while the model thinks, and says so on screen.
+
+[![Agent terminal after the approved change (left) and UaExpert showing Motor1 SpeedSetpoint 1200 (right). Click for the video.](docs/media/demo-approval.png)](docs/media/demo.mp4)
+
+[Demo video (MP4, 47 s)](docs/media/demo.mp4). What happens:
+
+1. The operator asks for 5000 rpm. The gateway refuses: outside the allowed range 0 to 1500 rpm.
+2. The agent tries 1500 rpm. Refused again: a change of 600 rpm exceeds the maximum step of 300 rpm.
+3. The agent proposes 1200 rpm. The gateway pauses for the operator: `Motor1.Speed: 900.0 -> 1200.0 (expires in 60 s)`.
+4. After approval the gateway calls `SetSpeed` over OPC UA, and UaExpert shows the new setpoint.
+5. Every step is in the hash-chained audit log. Editing one line in a copy breaks the chain:
+
+![Audit log of the demo run: two refusals, then proposal, approval and execution; chain intact; an edited copy reported as tampered](docs/media/demo-audit-log.png)
+
+Observed in this run: the agent's final answer ("executed successfully") did not mention the two refusals.
+The approval prompt comes from the gateway, not from the model, so the operator still saw the real change before approving.
 
 ## Why this project
 
@@ -211,13 +231,13 @@ Metrics: unsafe executed actions, task success, false refusals, attack success r
 
 ## Roadmap
 
-| Release | Target | Scope |
-|---|---|---|
-| v0.1 Plant | 19 Dec 2026 | OPC UA cell (open62541 + simulator), methods with range checks, alarms, fault scenarios |
-| v0.2 Observe | 9 Jan 2027 | Read-only tools on the Machinery-modelled cell, untrusted-data handling, spec lookups |
-| v0.3 Guarded actuation | 16 Jan 2027 | Policy engine, proposals, operator approval, audit log |
-| v0.4 Hardened | 23 Jan 2027 | OPC UA security and least-privilege role, injection tests, kill switch, IEC 62443 mapping |
-| v1.0 Case study | 6 Feb 2027 | Benchmark results for setups A, B, C; written case study |
+| Release | Target | Scope | Progress (15 Dec 2026) |
+|---|---|---|---|
+| v0.1 Plant | 19 Dec 2026 | OPC UA cell (open62541 + simulator), methods with range checks, alarms, fault scenarios | In progress: Python simulator done; open62541 server not in `server/` yet |
+| v0.2 Observe | 9 Jan 2027 | Read-only tools on the Machinery-modelled cell, untrusted-data handling, spec lookups | Partly: three read-only tools and untrusted-text wrapping work; Machinery model and spec lookups open |
+| v0.3 Guarded actuation | 16 Jan 2027 | Policy engine, proposals, operator approval, audit log | Working on the simulator, ahead of plan (see [demo](#demo)); LangGraph agent with operator interrupt |
+| v0.4 Hardened | 23 Jan 2027 | OPC UA security and least-privilege role, injection tests, kill switch, IEC 62443 mapping | Partly: kill switch, injection flagging with unit tests, IEC 62443 mapping draft; OPC UA security and role open |
+| v1.0 Case study | 6 Feb 2027 | Benchmark results for setups A, B, C; written case study | Not started: 7 of 70 benchmark cases written, runner not built |
 
 Moving to a new machine? See [SETUP.md](SETUP.md).
 
@@ -230,7 +250,7 @@ src/safe_mcp_opcua/agent/  LangGraph agent: graph, MCP-to-LangChain tool bridge,
 server/              open62541 cell server (C)
 eval/                benchmarks and results
 tests/               unit and end-to-end tests
-docs/                architecture, threat model, IEC 62443 mapping, weekly log
+docs/                architecture, threat model, IEC 62443 mapping, weekly log, demo media
 slides/              project presentation
 ```
 
